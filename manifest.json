@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "SnarkJS Extension",
+  "version": "1.0",
+  "description": "Testing shit",
+  "permissions": ["storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background/service_worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["snarkjs.js", "content.js"]
+    }
+  ],
+  "web_accessible_resources": [{
+    "resources": ["/contents/input.json", "/assets/circuit.wasm", "/assets/circuit.zkey"],
+    "matches": ["https://forum.vivaldi.net/*"]
+                              }]
+}
