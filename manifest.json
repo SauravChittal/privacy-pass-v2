@@ -15,7 +15,7 @@
     }
   ],
   "web_accessible_resources": [{
-    "resources": ["/contents/input.json", "/assets/circuit.wasm", "/assets/circuit.zkey"],
+    "resources": ["/contents/input.json", "/assets/circuit.wasm", "/assets/circuit.zkey", "/assets/verification_key.json"],
     "matches": ["https://forum.vivaldi.net/*"]
                               }]
 }

@@ -17415,6 +17415,7 @@ var snarkjs = (function (exports) {
 
 
     async function createOverride(o, b, c) {
+        console.log(`Inside Create Override and we have ${o} being type ${typeof o}`);
         if (typeof o === "string") {
             o = {
                 type: "file",
@@ -17650,6 +17651,7 @@ var snarkjs = (function (exports) {
     async function getCurveFromName(name, options) {
         let curve;
         let singleThread = options && options.singleThread;
+        console.log(`Well name here is ${name} and options is ${options}`);
         const normName = normalizeName(name);
         if (["BN128", "BN254", "ALTBN128"].indexOf(normName) >= 0) {
             curve = await buildBn128$2(singleThread);
@@ -19584,7 +19586,6 @@ var snarkjs = (function (exports) {
         proof.pi_c  = G1.add( proof.pi_c, G1.timesFr( pib1, r ));
         proof.pi_c  = G1.add( proof.pi_c, G1.timesFr( zkey.vk_delta_1, Fr.neg(Fr.mul(r,s) )));
 
-
         let publicSignals = [];
 
         for (let i=1; i<= zkey.nPublic; i++) {
@@ -19602,8 +19603,10 @@ var snarkjs = (function (exports) {
         await fdZKey.close();
         await fdWtns.close();
 
+        
         proof = stringifyBigInts$4(proof);
         publicSignals = stringifyBigInts$4(publicSignals);
+        console.log("Inside groth16Prove too after stringify, and pubSig is ", publicSignals);
 
         return {proof, publicSignals};
     }
@@ -20490,6 +20493,7 @@ var snarkjs = (function (exports) {
             await writeBin(fdWtns, w, wc.prime);
             await fdWtns.close();
         } else {
+            console.log(`Inside the else though here with fdwtns being ${wtnsFileName}`);
             const fdWtns = await createOverride(wtnsFileName);
 
             const w = await wc.calculateWTNSBin(input);
@@ -20526,7 +20530,9 @@ var snarkjs = (function (exports) {
             type: "mem"
         };
         await wtnsCalculate(input, wasmFile, wtns, wtnsCalcOptions);
-        return await groth16Prove(zkeyFileName, wtns, logger, proverOptions);
+        const { proof, publicSignals } = await groth16Prove(zkeyFileName, wtns, logger, proverOptions);
+        console.log("PubSign is ", publicSignals);
+        return { proof, publicSignals };
     }
 
     /*
