@@ -17415,7 +17415,6 @@ var snarkjs = (function (exports) {
 
 
     async function createOverride(o, b, c) {
-        console.log(`Inside Create Override and we have ${o} being type ${typeof o}`);
         if (typeof o === "string") {
             o = {
                 type: "file",
@@ -19606,7 +19605,6 @@ var snarkjs = (function (exports) {
         
         proof = stringifyBigInts$4(proof);
         publicSignals = stringifyBigInts$4(publicSignals);
-        console.log("Inside groth16Prove too after stringify, and pubSig is ", publicSignals);
 
         return {proof, publicSignals};
     }
@@ -20362,7 +20360,6 @@ var snarkjs = (function (exports) {
                         this.instance.exports.setInputSignal(hMSB, hLSB, i);
                         input_counter++;
                     } catch (err) {
-                        // console.log(`After adding signal ${i} of ${k}`)
                         throw new Error(err);
                     }
                 }
@@ -20493,7 +20490,6 @@ var snarkjs = (function (exports) {
             await writeBin(fdWtns, w, wc.prime);
             await fdWtns.close();
         } else {
-            console.log(`Inside the else though here with fdwtns being ${wtnsFileName}`);
             const fdWtns = await createOverride(wtnsFileName);
 
             const w = await wc.calculateWTNSBin(input);
@@ -20531,7 +20527,6 @@ var snarkjs = (function (exports) {
         };
         await wtnsCalculate(input, wasmFile, wtns, wtnsCalcOptions);
         const { proof, publicSignals } = await groth16Prove(zkeyFileName, wtns, logger, proverOptions);
-        console.log("PubSign is ", publicSignals);
         return { proof, publicSignals };
     }
 
@@ -26815,7 +26810,6 @@ var snarkjs = (function (exports) {
         }
         module.exportFunction(prefix + "_batchToMontgomery");
         module.exportFunction(prefix + "_batchFromMontgomery");
-        // console.log(module.functionIdxByName);
 
         return prefix;
     };

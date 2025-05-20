@@ -3,7 +3,7 @@
   "name": "SnarkJS Extension",
   "version": "1.0",
   "description": "Testing shit",
-  "permissions": ["storage"],
+  "permissions": ["storage", "tabs", "<all_urls>"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background/service_worker.js"
@@ -11,11 +11,14 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["snarkjs.js", "content.js"]
+      "js": ["snarkjs.js", "/assets/prf/witness_calculator.js", "content.js"]
     }
   ],
   "web_accessible_resources": [{
-    "resources": ["/contents/input.json", "/assets/circuit.wasm", "/assets/circuit.zkey", "/assets/verification_key.json"],
-    "matches": ["https://forum.vivaldi.net/*"]
-                              }]
+    "resources": ["/contents/input.json", "/assets/circuit.wasm", "/assets/circuit.zkey", "/assets/prf/verification_key.json", "/assets/prf/prf.wasm", "/assets/prf/prf.zkey"],
+    "matches": ["https://forum.vivaldi.net/*", "http://localhost:443/*", "https://github.com/*"]
+                              }],
+                              "content_security_policy": {
+                                "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+                              }
 }
