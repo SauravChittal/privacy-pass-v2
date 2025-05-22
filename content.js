@@ -3,43 +3,52 @@ async function sleep(ms) {
 }
 
 async function runFullProve() {
-// Change here for testing
+
+  /*
+  * This code below is for the attestation portion of the extension
+  */
+
+  // File Upload (Evidently not working)
+  sleep(1000);
+  try {
+    document.getElementById("data-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alert(e);
+      console.log(e);
+    })
+  } catch (e) {
+    console.log("Wahey")
+  }
+
+  /*
+  * This code here below is for computing the proofs
+  */
+
+  // Getting Wasm, Zkey and into wasmint, zint
   const filePath = chrome.runtime.getURL("/assets/prf/prf.wasm");
 
   let wasmint, wasmint2;
 
   await fetch(filePath)
-    .then(response => response.arrayBuffer())  // Read as raw binary data
+    .then(response => response.arrayBuffer())
     .then(arrayBuffer => {
       wasmint = new Uint8Array(arrayBuffer);
       wasmint2 = arrayBuffer;
       console.log("Was, file as Uint8Array:", wasmint);
-
-      // let mod = await WebAssembly.compile(arrayBuffer);
-      // console.log(`Mod is ${mod}`)
     })
     .catch(error => console.error("Error reading binary file:", error));
 
 
-  let witness = await prf(wasmint2, 0);
-  // for (let i in witness) {
-  //   console.log(`In witness ${i} corresponds to ${witness[i]}`);
-  //   if (i === "instance") {
-  //     for (let j in i) {
-  //       console.log(`In instance ${j} corresponds to ${witness[i][j]}`);
-  //     }
-  //   }
-  // }
+  // let witness = await prf(wasmint2, 0);
   
-  const wt = await witness.calculateWitness({"time": 5, "rateKey": 0}); //, "hash": "19014214495641488759237505126948346942972912379615652741039992445865937985820"}, 0);
-  console.log(`WT is ${wt}`);
+  // const wt = await witness.calculateWitness({"time": 5, "rateKey": 0}); //, "hash": "19014214495641488759237505126948346942972912379615652741039992445865937985820"}, 0);
 
   let zint;
 
   const filePath2 = chrome.runtime.getURL("/assets/prf/prf.zkey");
 
   await fetch(filePath2)
-  .then(response => response.arrayBuffer())  // Read as raw binary data
+  .then(response => response.arrayBuffer())
   .then(arrayBuffer => {
     zint = new Uint8Array(arrayBuffer);
     console.log("Zkey file as Uint8Array:", zint);
@@ -48,10 +57,12 @@ async function runFullProve() {
 
   const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 0}, wasmint, zint);
 
+  // Public Signals[0] here is the hash value itself
   console.log(`Proof is ${proof} and pubSig is ${publicSignals}`);
 
   console.log(`Host is prolly ${window.location.href} or ${window.location.host} and length is ${publicSignals.length}`);
 
+  // Actually posting the proof and input to the website, href is so that it goes to the website that the extension is currently loaded on
   fetch(window.location.href, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -61,60 +72,20 @@ async function runFullProve() {
   .then(console.log)
   .catch(console.error);
 
-
-  // const input = { a: 10, b: 16, c: 26 };
-
-  // const randomArray = new Uint8Array(256);
-  // crypto.getRandomValues(randomArray);
-
-  // // Fix this, randomArray[5] is a random value I took which works and is random but might not be long enough
-  // const input = { msg: 123, randomness: randomArray[5]};
-  // console.log(randomArray);
-
-  // const filePath = chrome.runtime.getURL("/assets/circuit.wasm");
-
-  // let wasmint = new Uint8Array();
-
-  // await fetch(filePath)
-  //   .then(response => response.arrayBuffer())  // Read as raw binary data
-  //   .then(arrayBuffer => {
-  //     wasmint = new Uint8Array(arrayBuffer);
-  //     console.log("Was, file as Uint8Array:", wasmint);
-  //   })
-  //   .catch(error => console.error("Error reading binary file:", error));
-
-  // const filePath2 = chrome.runtime.getURL("/assets/circuit.zkey");
-
-  // let zint = new Uint8Array();
-    
-  // await fetch(filePath2)
-  //   .then(response => response.arrayBuffer())  // Read as raw binary data
-  //   .then(arrayBuffer => {
-  //     zint = new Uint8Array(arrayBuffer);
-  //     console.log("Zkey file as Uint8Array:", zint);
-  //   })
-  //   .catch(error => console.error("Error reading zkey file:", error));
-
-  // // console.log(`The function is are ${Object.keys(snarkjs.groth16.verify)} + the function is + ${snarkjs.groth16.verify.toString()}`);
+  // Atm getting the error on post haven't fixed it
 
   const filePath3 = chrome.runtime.getURL("/assets/prf/verification_key.json");
 
   let verint;
     
   await fetch(filePath3)
-    .then(async response => await response.json())  // Read as raw binary data
+    .then(async response => await response.json()) 
     .then(arrayBuffer => {
       verint = arrayBuffer;
     })
     .catch(error => console.error("Error reading json file:", error));
 
     console.time("StartTime");
-
-  // const { proof, publicSignals } = await snarkjs.groth16.fullProve(input, wasmint, zint);
-  // // console.log(`Proof is ${proof} and pubSig is ${publicSignals}`);
-  // // for (let key in proof) {
-  // //   console.log(`Inside proof, key ${key} value ${proof[key]}`);
-  // // }
 
   const value = await snarkjs.groth16.verify(verint, publicSignals, proof);
   console.log("Proof Result:", proof, publicSignals, " and the value is ", value);

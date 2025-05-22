@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: sans-serif; width: 250px; padding: 10px; }
+    input, button { width: 100%; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <h3>Provide Data</h3>
+  <form id="data-form">
+    <!-- Text input -->
+    <label for="user-string">Enter a string:</label>
+    <input type="text" id="user-string" placeholder="Type something…">
+
+    <!-- File input -->
+    <label for="user-file">Or pick a file:</label>
+    <input type="file" id="user-file" accept=".txt,.json">
+
+    <button type="submit">Submit</button>
+  </form>
+  <div id="status"></div>
+
+  <script src="content.js"></script>
+</body>
+</html>
