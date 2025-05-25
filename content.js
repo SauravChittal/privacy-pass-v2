@@ -9,16 +9,30 @@ async function runFullProve() {
   */
 
   // File Upload (Evidently not working)
-  sleep(1000);
   try {
     document.getElementById("data-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      alert(e);
-      console.log(e);
+      // Fix for null
+      const strData = document.getElementById("user-string").value;
+
+      alert(`The data you entered was ${strData}`);
+
+      // Fix for null
+      const fileData = document.getElementById("user-file");
+      const filesById = fileData.files;
+
+      if (filesById.length > 0) {
+        const firstFileById = filesById[0];
+        console.log('--- Using document.getElementById (File) ---');
+        console.log('File Name (by ID):', firstFileById.name);
+        console.log('File Type (by ID):', firstFileById.type);
+        console.log('File Size (by ID):', firstFileById.size, 'bytes');
+      }
     })
   } catch (e) {
     console.log("Wahey")
   }
+  return 1;
 
   /*
   * This code here below is for computing the proofs
