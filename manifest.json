@@ -3,7 +3,7 @@
   "name": "SnarkJS Extension",
   "version": "1.0",
   "description": "Testing zKSnarks",
-  "permissions": ["storage", "tabs", "<all_urls>"],
+  "permissions": ["storage", "tabs", "<all_urls>", "scripting", "activeTab"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_popup": "content.html"
@@ -16,7 +16,7 @@
   ],
   "web_accessible_resources": [{
     "resources": ["/contents/input.json", "/assets/circuit.wasm", "/assets/circuit.zkey", "/assets/prf/verification_key.json", "/assets/prf/prf.wasm", "/assets/prf/prf.zkey"],
-    "matches": ["https://forum.vivaldi.net/*", "http://localhost:443/*", "https://github.com/*"]
+    "matches": ["https://forum.vivaldi.net/*", "http://localhost:443/*", "<all_urls>", "https://github.com/*"]
                               }],
                               "content_security_policy": {
                                 "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"

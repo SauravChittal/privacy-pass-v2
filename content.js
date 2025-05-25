@@ -25,6 +25,7 @@ async function runFullProve() {
   */
 
   // Getting Wasm, Zkey and into wasmint, zint
+  // wasmint 2 is for witness calculation
   const filePath = chrome.runtime.getURL("/assets/prf/prf.wasm");
 
   let wasmint, wasmint2;
@@ -58,15 +59,15 @@ async function runFullProve() {
   const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 0}, wasmint, zint);
 
   // Public Signals[0] here is the hash value itself
-  console.log(`Proof is ${proof} and pubSig is ${publicSignals}`);
+  console.log(`Proof is ${typeof(proof)} and pubSig is ${typeof(publicSignals)}`);
 
   console.log(`Host is prolly ${window.location.href} or ${window.location.host} and length is ${publicSignals.length}`);
 
   // Actually posting the proof and input to the website, href is so that it goes to the website that the extension is currently loaded on
-  fetch(window.location.href, {
+  fetch("http://localhost:5000/valid", {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ 'proof': proof, 'input': publicSignals })
+    body: JSON.stringify({ 'publicSignals': publicSignals, 'proof': proof })
   })
   .then(r => r.json())
   .then(console.log)
@@ -85,11 +86,8 @@ async function runFullProve() {
     })
     .catch(error => console.error("Error reading json file:", error));
 
-    console.time("StartTime");
-
   const value = await snarkjs.groth16.verify(verint, publicSignals, proof);
   console.log("Proof Result:", proof, publicSignals, " and the value is ", value);
-  // console.timeEnd("StartTime");
   return 1;
 }
 
