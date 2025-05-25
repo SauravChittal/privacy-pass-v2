@@ -19,20 +19,27 @@ async function runFullProve() {
 
       // Fix for null
       const fileData = document.getElementById("user-file");
-      const filesById = fileData.files;
+      const filesById = fileData.files[0];
 
       if (filesById.length > 0) {
-        const firstFileById = filesById[0];
+        const firstFileById = filesById;
         console.log('--- Using document.getElementById (File) ---');
         console.log('File Name (by ID):', firstFileById.name);
         console.log('File Type (by ID):', firstFileById.type);
         console.log('File Size (by ID):', firstFileById.size, 'bytes');
       }
+
+      await chrome.storage.local.set({
+        "string": strData,
+        "file": filesById
+      });
     })
   } catch (e) {
-    console.log("Wahey")
+    console.log("Thing not working")
   }
-  return 1;
+  
+
+  // Deal with attestation by pulling out either the string or the file
 
   /*
   * This code here below is for computing the proofs
