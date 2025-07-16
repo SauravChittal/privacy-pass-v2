@@ -1,0 +1,41 @@
+const path = require('path');
+const CopyPlugin = require('copy-webpack-plugin');
+const webpack = require('webpack')
+
+module.exports = {
+  mode: 'development',
+  devtool: 'cheap-module-source-map',
+
+  entry: {
+    popup: './src/popup.js',
+    background: './src/background.js',
+  },
+
+  output: {
+    filename: '[name].bundle.js',
+    path: path.resolve(__dirname, 'dist'),
+    clean: true,
+  },
+
+  plugins: [
+    new CopyPlugin({
+      patterns: [
+        { from: 'manifest.json', to: 'manifest.json' },
+        { from: 'popup.html', to: 'popup.html' },
+        { from: 'snarkjs.js', to: 'snarkjs.js'},
+        {
+          from: 'node_modules/@zk-email/sdk/assets',
+          to: 'zk-assets',
+        },
+        {
+          from: 'assets',
+          to: 'assets'
+        }
+      ],
+    }),
+    new webpack.DefinePlugin({
+        'process.browser': JSON.stringify(process.browser),
+        'process.version': JSON.stringify(process.version)
+    }),
+  ],
+}; 

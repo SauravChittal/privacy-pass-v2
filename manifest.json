@@ -6,19 +6,19 @@
   "permissions": ["storage", "tabs", "<all_urls>", "scripting", "activeTab", "webRequest", "webRequestBlocking"],
   "host_permissions": ["<all_urls>"],
   "action": {
-    "default_popup": "content.html"
+    "default_popup": "popup.html"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.bundle.js"
   },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["snarkjs.js", "/assets/prf/witness_calculator.js", "content.js"]
+      "js": ["snarkjs.js", "popup.bundle.js"]
     }
   ],
   "web_accessible_resources": [{
-    "resources": ["/contents/input.json", "/assets/circuit.wasm", "/assets/circuit.zkey", "/assets/prf/verification_key.json", "/assets/prf/prf.wasm", "/assets/prf/prf.zkey"],
+    "resources": ["zk-assets/*", "/assets/prf/prf.wasm", "/assets/prf/prf.zkey", "assets/residency.eml"],
     "matches": ["https://forum.vivaldi.net/*", "http://localhost:443/*", "<all_urls>", "https://github.com/*"]
                               }],
                               "content_security_policy": {
