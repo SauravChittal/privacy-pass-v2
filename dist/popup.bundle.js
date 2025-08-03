@@ -66361,7 +66361,7 @@ async function runFullProve() {
   // }
 
   let token = 0;
-  let attProof, key;
+  let prof, key;
   let emailProof;
 
   /*
@@ -66397,83 +66397,49 @@ async function runFullProve() {
     key = chrome.storage.local.get('string');
   }
 
+  // TODO: Need to modify this, the initial proof must happen here inside this if loop and not on the second server call
   if (token == 0) {
-    console.log(`Process is ${undefined} and ${"v20.17.0"}`);
-    
+
+    // Getting Wasm, Zkey and into wasmint, zint
+    // wasmint 2 is for witness calculation
+    const filePath = chrome.runtime.getURL("/assets/prf/prf.wasm");
+
+    let wasmint;
+
+    await fetch(filePath)
+      .then(response => response.arrayBuffer())
+      .then(arrayBuffer => {
+        wasmint = new Uint8Array(arrayBuffer);
+        console.log("Was, file as Uint8Array:", wasmint);
+      })
+      .catch(error => console.error("Error reading binary file:", error));
+
+    let zint;
+
+    const filePath2 = chrome.runtime.getURL("/assets/prf/prf.zkey");
+
+    await fetch(filePath2)
+    .then(response => response.arrayBuffer())
+    .then(arrayBuffer => {
+      zint = new Uint8Array(arrayBuffer);
+      console.log("Zkey file as Uint8Array:", zint);
+    })
+    .catch(error => console.error("Error reading zkey file:", error));
+
+    const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 2}, wasmint, zint);
+      
     // Assume that the file itself is already presented fix that TODO
     // Assume that the actual file is stored in a variable called "file"
     const bluey = await sdk.getBlueprint("Bisht13/SuccinctZKResidencyInvite@v3");
-    const prover = bluey.createProver();
+    const prover = bluey.createProver({ isLocal: true });
+    console.log("After the prover");
     
     // Generate the proof
     emailProof = await prover.generateProof(file);
-    console.log(`Hopefully verif is ${JSON.stringify(emailProof.getProofData())}`);
-    const verification = await bluey.verifyProof(emailProof);
-    
-    // console.log(`EmailProof is ${JSON.stringify(emailProof)}`);
-    for (let i in emailProof) {
-      if (i === "blueprint") {
-        for (let j in emailProof.blueprint) {
-          console.log(`In Blueprint, ${j} maps to ${emailProof.blueprint[j]}`);
-        }
-    
-      } else if (i === "props") {
-        // first‐level of props
-          for (let j in emailProof.props) {
-        
-            // now expand props.input
-            if (j === "input") {
-              for (let k in emailProof.props.input) {
-                console.log(`In props.input, ${k} maps to ${emailProof.props.input[k]}`);
-              }
-              continue;
-            }
-        
-            // now expand props.proofData
-            if (j === "proofData") {
-              for (let k in emailProof.props.proofData) {
-                console.log(`In props.proofData, ${k} maps to ${emailProof.props.proofData[k]}`);
-              }
-              continue;
-            }
-        
-            // now expand props.publicData
-            if (j === "publicData") {
-              for (let k in emailProof.props.publicData) {
-                console.log(`In props.publicData, ${k} maps to ${emailProof.props.publicData[k]}`);
-              }
-              continue;
-            }
+      
+    console.log(`Pubs is ${publicSignals}`);
 
-            console.log(`In props, ${j} maps to ${emailProof.props[j]}`);
-          }
-    
-      } else {
-        console.log(`in BodP, ${i} maps to ${emailProof[i]}`);
-      }
-    }
-    
-  
-  
-    console.log(`VERIFICATION IS ${verification}`);
-
-
-
-    // for (let i in emailProof) {
-    //   if (i === "blueprint") {
-    //     for (let j in emailProof["blueprint"]) {
-    //       console.log(`In blueprint ${j} maps to ${emailProof["blueprint"][j]}`);
-    //     }
-    //   } else if (i === "props") {
-    //     for (let j in emailProof["props"]) {
-    //       console.log(`In props ${j} maps to ${emailProof["props"][j]}`);
-    //     }
-    //   } else {
-    //     console.log(`In EM Proof ${i} maps to ${emailProof[i]}`);
-    //   }
-    // }
-
-    const response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof });
+    const response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals });
     console.log(`Response is ${response}`);
     for (let i in response) {
       console.log(`${i} maps to ${response[i]}`);
@@ -66484,45 +66450,47 @@ async function runFullProve() {
         }
       }
     }
-    attProof = response["data"];
+    prof = response["data"];
   }
 
+  console.log(prof);
+  // return 0;
 
-  /*
-  * This code here below is for computing the proofs
-  */
+  // Computing proofs for the merkle tree thingy
+  const MWasm = chrome.runtime.getURL("/assets/verify/verify_js/verify.wasm");
+  const MZkey = chrome.runtime.getURL("/assets/verify/verify.zkey");
 
-  // Getting Wasm, Zkey and into wasmint, zint
-  // wasmint 2 is for witness calculation
-  const filePath = chrome.runtime.getURL("/assets/prf/prf.wasm");
+  let Mwasmint, Mzkeyint;
 
-  let wasmint, wasmint2;
-
-  await fetch(filePath)
+  await fetch(MWasm)
     .then(response => response.arrayBuffer())
     .then(arrayBuffer => {
-      wasmint = new Uint8Array(arrayBuffer);
-      wasmint2 = arrayBuffer;
-      console.log("Was, file as Uint8Array:", wasmint);
+      Mwasmint = new Uint8Array(arrayBuffer);
+      console.log("Was, file as for merkle tree:", Mwasmint);
     })
     .catch(error => console.error("Error reading binary file:", error));
 
-  let zint;
-
-  const filePath2 = chrome.runtime.getURL("/assets/prf/prf.zkey");
-
-  await fetch(filePath2)
+  await fetch(MZkey)
   .then(response => response.arrayBuffer())
   .then(arrayBuffer => {
-    zint = new Uint8Array(arrayBuffer);
-    console.log("Zkey file as Uint8Array:", zint);
+    Mzkeyint = new Uint8Array(arrayBuffer);
+    console.log("Zkey file asfor merkle tree:", Mzkeyint);
   })
   .catch(error => console.error("Error reading zkey file:", error));
 
-  const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 0}, wasmint, zint);
+  delete prof.value;
+  // Random number
+  prof.ratekey = 2;
+  prof.i = 1;
 
-  await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': publicSignals, 'proof': proof, 'attProof': attProof });
-  return 1;
+  const { Mproof, Mpub } = await snarkjs.groth16.fullProve(prof, Mwasmint, Mzkeyint);
+  console.log(`MProof is ${JSON.stringify(Mproof)}`);
+  return 0;
+
+  // removed by dead control flow
+{}
+  // removed by dead control flow
+{}
 }
 
 runFullProve();

@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener(
       fetch('http://localhost:4000/attest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 'att': 134759, 'id': id, 'key': request.key, 'emailProof': request.emailProof }) // Change the att to whatever
+        body: JSON.stringify({ 'att': request.publicSignals[0], 'id': Math.floor(Math.random() * 100), 'key': request.key, 'emailProof': request.emailProof }) // Change the att to whatever
       }).then(r => r.json()).then(data => sendResponse({ success: true, data }))
       .catch(err => sendResponse({ success: false, error: err.message }));
       console.log("Done");

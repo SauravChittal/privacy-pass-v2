@@ -18,7 +18,7 @@
     }
   ],
   "web_accessible_resources": [{
-    "resources": ["zk-assets/*", "/assets/prf/prf.wasm", "/assets/prf/prf.zkey", "assets/residency.eml"],
+    "resources": ["/assets/verify/verify_js/verify.wasm", "/assets/verify/verify.zkey", "zk-assets/*", "/assets/prf/prf.wasm", "/assets/prf/prf.zkey", "assets/residency.eml"],
     "matches": ["https://forum.vivaldi.net/*", "http://localhost:443/*", "<all_urls>", "https://github.com/*"]
                               }],
                               "content_security_policy": {
