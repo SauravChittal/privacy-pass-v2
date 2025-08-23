@@ -66343,22 +66343,51 @@ __webpack_require__.r(__webpack_exports__);
 
 async function runFullProve() {
 
-  let file;
-  await fetch(chrome.runtime.getURL("/assets/residency.eml"))
-  .then(response => response.text())
-  .then(response => {
-    file = response;
-    // for (let i in response) {
-    //   console.log(`In resp, ${i} maps to ${response[i]}`);
-    // }
-  })
-  .catch(error => console.error("Error reading binary file:", error));
+  let file = null;
+  // File Upload (Evidently not working)
+  window.addEventListener("DOMContentLoaded", () => {
+    console.log("Test");
+    const fileInput = document.getElementById("file");
+    if (!fileInput) {
+      console.log("File input not found!");
+      return;
+    }
+    console.log("Woah");
+    fileInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        console.log("File contents:", reader.result);
+        chrome.storage.local.set({"file": reader.result}).then(() => console.log("File Stored"));
+      };
+      reader.onerror = (err) => {
+        console.error("Error reading file:", err);
+      };
+      reader.readAsText(file);
+    });
+  });
+  console.log("-----------------------------------");
+
+  if (chrome.storage.local.get(["file"]) != null) {
+    chrome.storage.local.get(["file"]).then((result) => {
+      console.log(`Value is ${result.file}`);
+      file = result.file
+    });
+    // await new Promise(resolve => setTimeout(resolve, 5000));
+    console.log(`File is ${file}`);
+  }
+  // await fetch(chrome.runtime.getURL("/assets/residency.eml"))
+  // .then(response => response.text())
+  // .then(response => {
+  //   file = response;
+  // })
+  // .catch(error => console.error("Error reading binary file:", error));
+  // console.log(`File is ${file}`);
+  // return 0;
 
   const sdk = (0,_zk_email_sdk__WEBPACK_IMPORTED_MODULE_0__["default"])();
-
-  // for (let i in sdk) {
-  //   console.log(`In zke, ${i} maps to ${sdk[i]}`);
-  // }
 
   let token = 0;
   let prof, key;
@@ -66368,93 +66397,65 @@ async function runFullProve() {
   * This code below is for the attestation portion of the extension
   */
 
-  // File Upload (Evidently not working)
-  try {
-    document.getElementById("data-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      // Fix for null
-      const strData = document.getElementById("user-string").value;
+  // Getting Wasm, Zkey and into wasmint, zint
+  // wasmint 2 is for witness calculation
+  const filePath = chrome.runtime.getURL("/assets/prf/prf.wasm");
 
-      alert(`The data you entered was ${strData}`);
+  let wasmint;
 
-      // Fix for null
-      // const fileData = document.getElementById("user-file");
-      // const filesById = fileData.files[0];
-
-      await chrome.storage.local.set({
-        "string": strData
-        // "file": filesById
-      });
-    })
-  } catch (e) {
-    console.log("Thing not working")
-  }
-  
-
-  // Deal with attestation by pulling out either the string or the file
-  if (chrome.storage.local.get('string')) {
-    console.log("Insider the chrome store get");
-    key = chrome.storage.local.get('string');
-  }
-
-  // TODO: Need to modify this, the initial proof must happen here inside this if loop and not on the second server call
-  if (token == 0) {
-
-    // Getting Wasm, Zkey and into wasmint, zint
-    // wasmint 2 is for witness calculation
-    const filePath = chrome.runtime.getURL("/assets/prf/prf.wasm");
-
-    let wasmint;
-
-    await fetch(filePath)
-      .then(response => response.arrayBuffer())
-      .then(arrayBuffer => {
-        wasmint = new Uint8Array(arrayBuffer);
-        console.log("Was, file as Uint8Array:", wasmint);
-      })
-      .catch(error => console.error("Error reading binary file:", error));
-
-    let zint;
-
-    const filePath2 = chrome.runtime.getURL("/assets/prf/prf.zkey");
-
-    await fetch(filePath2)
+  await fetch(filePath)
     .then(response => response.arrayBuffer())
     .then(arrayBuffer => {
-      zint = new Uint8Array(arrayBuffer);
-      console.log("Zkey file as Uint8Array:", zint);
+      wasmint = new Uint8Array(arrayBuffer);
+      console.log("Was, file as Uint8Array:", wasmint);
     })
-    .catch(error => console.error("Error reading zkey file:", error));
+    .catch(error => console.error("Error reading binary file:", error));
 
-    const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 2}, wasmint, zint);
-      
-    // Assume that the file itself is already presented fix that TODO
-    // Assume that the actual file is stored in a variable called "file"
-    const bluey = await sdk.getBlueprint("Bisht13/SuccinctZKResidencyInvite@v3");
-    const prover = bluey.createProver({ isLocal: true });
-    console.log("After the prover");
+  let zint;
+
+  const filePath2 = chrome.runtime.getURL("/assets/prf/prf.zkey");
+
+  await fetch(filePath2)
+  .then(response => response.arrayBuffer())
+  .then(arrayBuffer => {
+    zint = new Uint8Array(arrayBuffer);
+    console.log("Zkey file as Uint8Array:", zint);
+  })
+  .catch(error => console.error("Error reading zkey file:", error));
+
+  const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 2}, wasmint, zint);
+
+  if (file == null) {
+    return 1;
+  }
     
-    // Generate the proof
-    emailProof = await prover.generateProof(file);
-      
-    console.log(`Pubs is ${publicSignals}`);
+  // Assume that the file itself is already presented fix that TODO
+  // Assume that the actual file is stored in a variable called "file"
+  const bluey = await sdk.getBlueprint("Bisht13/SuccinctZKResidencyInvite@v2");
+  const prover = bluey.createProver({ isLocal: true });
+  console.log("After the prover");
 
-    const response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals });
-    console.log(`Response is ${response}`);
-    for (let i in response) {
-      console.log(`${i} maps to ${response[i]}`);
-      if (i === "data") {
-        let k = response[i];
-        for (let j in k) {
-          console.log(`In data ${j} goes to ${k[j]}`);
-        }
+  if (file == null) {
+    return 1;
+  }
+  
+  // Generate the proof
+  emailProof = await prover.generateProof(file);
+    
+  console.log(`Pubs is ${publicSignals[0]}`);
+
+  const response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals });
+  console.log(`Response is ${response}`);
+  for (let i in response) {
+    console.log(`${i} maps to ${response[i]}`);
+    if (i === "data") {
+      let k = response[i];
+      for (let j in k) {
+        console.log(`In data ${j} goes to ${k[j]}`);
       }
     }
-    prof = response["data"];
   }
-
-  console.log(prof);
-  // return 0;
+  prof = response["data"];
 
   // Computing proofs for the merkle tree thingy
   const MWasm = chrome.runtime.getURL("/assets/verify/verify_js/verify.wasm");
@@ -66482,15 +66483,19 @@ async function runFullProve() {
   // Random number
   prof.ratekey = 2;
   prof.i = 1;
+  prof.root = BigInt(prof.root);
+  prof.key = BigInt(prof.key);
+  prof.siblings = prof.siblings.map(x => BigInt(x));
+  console.log(prof);
 
-  const { Mproof, Mpub } = await snarkjs.groth16.fullProve(prof, Mwasmint, Mzkeyint);
-  console.log(`MProof is ${JSON.stringify(Mproof)}`);
+
+
+  const { proof: Mproof, publicSignals: Mpub } = await snarkjs.groth16.fullProve(prof, Mwasmint, Mzkeyint);
+  console.log(`MProof is ${Mpub}`);
+  const toke = Mpub[0];
+
+  await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
   return 0;
-
-  // removed by dead control flow
-{}
-  // removed by dead control flow
-{}
 }
 
 runFullProve();

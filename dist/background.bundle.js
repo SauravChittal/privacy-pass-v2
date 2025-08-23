@@ -29,7 +29,7 @@ chrome.runtime.onMessage.addListener(
       fetch("http://localhost:5000/valid", {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'iproof': request.attProof })
+        body: JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token })
       })
       .then(r => r.json())
       .then(console.log)
