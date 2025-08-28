@@ -102,9 +102,19 @@ async function runFullProve() {
   }
   
   // Generate the proof
-  emailProof = await prover.generateProof(file);
+  if (chrome.storage.local.get(["proof"]) == null) {
+    emailProof = await prover.generateProof(file);
+    chrome.storage.local.set({"proof": emailProof}).then(() => console.log("Proof Stored"));
+  } else {
+    console.log("Inside here?");
+    await chrome.storage.local.get(["proof"]).then((result) => {
+      console.log(`Value is ${result.proof}`);
+       emailProof = result.proof
+    });
+  //   // emailProof = chrome.storage.local.get(["proof"]);
+  }
     
-  console.log(`Pubs is ${publicSignals[0]}`);
+  console.log(`Pubs is ${publicSignals[0]} and emailProof is ${emailProof}`);
 
   const response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals });
   console.log(`Response is ${response}`);
