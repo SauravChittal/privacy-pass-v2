@@ -3,6 +3,20 @@
 import zkeSDK from '@zk-email/sdk';
 // import fs from 'fs';
 
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  console.log("Content script got:", msg);
+  sendResponse({ ok: true });
+});
+
+(async () => {
+  const response = await chrome.runtime.sendMessage({ request: "GET_TOKEN" });
+  console.log("Token from background:", response.token);
+})();
+
+async function getAndStoreFile() {
+
+}
+
 async function runFullProve() {
 
   let file = null;
@@ -40,14 +54,6 @@ async function runFullProve() {
     // await new Promise(resolve => setTimeout(resolve, 5000));
     console.log(`File is ${file}`);
   }
-  // await fetch(chrome.runtime.getURL("/assets/residency.eml"))
-  // .then(response => response.text())
-  // .then(response => {
-  //   file = response;
-  // })
-  // .catch(error => console.error("Error reading binary file:", error));
-  // console.log(`File is ${file}`);
-  // return 0;
 
   const sdk = zkeSDK();
 

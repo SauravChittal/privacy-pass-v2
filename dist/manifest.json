@@ -3,7 +3,7 @@
   "name": "SnarkJS Extension",
   "version": "1.0",
   "description": "Testing zKSnarks",
-  "permissions": ["storage", "tabs", "<all_urls>", "scripting", "activeTab", "webRequest", "webRequestBlocking"],
+  "permissions": ["storage", "tabs", "<all_urls>", "scripting", "activeTab", "webRequest", "declarativeNetRequest", "host_permissions"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_popup": "popup.html"

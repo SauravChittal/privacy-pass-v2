@@ -41,6 +41,105 @@ chrome.runtime.onMessage.addListener(
     console.log('Unrecognized message action. No response sent from background script.');
   }
 );
+
+async function headerUpdate(headerVal) {
+  const ruleId = 1; // arbitrary ID for your rule
+
+  // Remove any old rule
+  await chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: [ruleId],
+  });
+
+  const rule = {
+    id: 1,
+    priority: 1,
+    action: {
+      type: "modifyHeaders",
+      requestHeaders: [
+        { header: "token", operation: "set", value: headerVal }
+      ]
+    },
+    condition: {
+      urlFilter: "*://*/*",
+      resourceTypes: ["xmlhttprequest", "main_frame", "sub_frame", "script"]
+    }
+  };
+
+  console.log(`Toke being sent is ${headerVal}`);
+
+  chrome.declarativeNetRequest.updateDynamicRules({
+    addRules: [rule],
+    removeRuleIds: []
+  }, () => {
+    if (chrome.runtime.lastError)
+      console.error("Failed to add rule:", chrome.runtime.lastError);
+    else
+      console.log("Header rule active");
+  });
+}
+
+let tokeen = null;
+
+chrome.webRequest.onHeadersReceived.addListener(
+  (details) => {
+    const tokenHeader = details.responseHeaders?.find(
+      (h) => h.name.toLowerCase() === 'tokenreq'
+    );
+
+    if (tokenHeader) {
+      console.log('Token found:', tokenHeader.value);
+      // chrome.storage.local.set({"token": tokenHeader.value}).then(() => console.log("Token Stored, in webRequest"));
+      headerUpdate(tokenHeader.value);
+      // alert("Please wait while Privacy Pass does its thing");
+      tokeen = tokenHeader.value;
+    } else {
+      console.log('No token header on this response');
+    }
+  },
+  { urls: ["<all_urls>"] },
+  ["responseHeaders"]
+);
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  console.log("Inside the GETTOKEN message thingy and msg is " + JSON.stringify(msg));
+  // Check for a specific message from the popup
+  if (msg.request === "GET_TOKEN") {
+    console.log("Popup is asking for the token...");
+    // Send the stored token back
+    sendResponse({ token: tokeen });
+  }
+  return true;
+});
+
+// chrome.runtime.onInstalled.addListener(() => {
+//   if (chrome.storage.local.get(["token"]) != null) {
+//     const rule = {
+//       id: 1,
+//       priority: 1,
+//       action: {
+//         type: "modifyHeaders",
+//         requestHeaders: [
+//           { header: "token", operation: "set", value: "ABC" }
+//         ]
+//       },
+//       condition: {
+//         urlFilter: "*://*/*",
+//         resourceTypes: ["xmlhttprequest", "main_frame", "sub_frame", "script"]
+//       }
+//     };
+
+//     chrome.declarativeNetRequest.updateDynamicRules({
+//       addRules: [rule],
+//       removeRuleIds: [1]
+//     }, () => {
+//       if (chrome.runtime.lastError)
+//         console.error("Failed to add rule:", chrome.runtime.lastError);
+//       else
+//         console.log("Header rule active");
+//     });
+//   }
+// });
+
 /******/ })()
 ;
 //# sourceMappingURL=background.bundle.js.map
