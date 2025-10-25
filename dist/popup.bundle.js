@@ -66321,9 +66321,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   console.log("Token from background:", response.token);
 })();
 
-async function runFullProve() {
-
-  let file = null;
+async function getAndStoreFile() {
+  let filee = null;
   // File Upload (Evidently not working)
   window.addEventListener("DOMContentLoaded", () => {
     console.log("Test");
@@ -66334,8 +66333,8 @@ async function runFullProve() {
     }
     console.log("Woah");
     fileInput.addEventListener("change", (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
+      const fileto = event.target.files[0];
+      if (!fileto) return;
 
       const reader = new FileReader();
       reader.onload = () => {
@@ -66345,7 +66344,7 @@ async function runFullProve() {
       reader.onerror = (err) => {
         console.error("Error reading file:", err);
       };
-      reader.readAsText(file);
+      reader.readAsText(fileto);
     });
   });
   console.log("-----------------------------------");
@@ -66353,24 +66352,21 @@ async function runFullProve() {
   if (chrome.storage.local.get(["file"]) != null) {
     chrome.storage.local.get(["file"]).then((result) => {
       console.log(`Value is ${result.file}`);
-      file = result.file
+      filee = result.file
     });
     // await new Promise(resolve => setTimeout(resolve, 5000));
-    console.log(`File is ${file}`);
+    console.log(`Filee is ${filee}`);
   }
-  // await fetch(chrome.runtime.getURL("/assets/residency.eml"))
-  // .then(response => response.text())
-  // .then(response => {
-  //   file = response;
-  // })
-  // .catch(error => console.error("Error reading binary file:", error));
-  // console.log(`File is ${file}`);
-  // return 0;
+  return filee;
+}
+
+async function attestAndIssue() {
+  let file = getAndStoreFile();
 
   const sdk = (0,_zk_email_sdk__WEBPACK_IMPORTED_MODULE_0__["default"])();
 
   let token = 0;
-  let prof, key;
+  let prof, key, toStore;
   let emailProof;
 
   /*
@@ -66429,7 +66425,6 @@ async function runFullProve() {
       console.log(`Value is ${result.proof}`);
        emailProof = result.proof
     });
-  //   // emailProof = chrome.storage.local.get(["proof"]);
   }
     
   console.log(`Pubs is ${publicSignals[0]} and emailProof is ${emailProof}`);
@@ -66441,11 +66436,67 @@ async function runFullProve() {
     if (i === "data") {
       let k = response[i];
       for (let j in k) {
-        console.log(`In data ${j} goes to ${k[j]}`);
+        console.log(`In data ${j} goes to ${k[j]} and ${typeof(j)} maps to ${typeof(k[j])}`);
+        if (j === "siblings") {
+          console.log(`For siblings, type is ${typeof(k[j][0])}`);
+        }
       }
     }
   }
+  toStore = response["data"];
+
+  chrome.storage.local.set({"mTree": JSON.stringify(response["data"])}).then(() => console.log("old mTree stringyfied Stored"));
+  chrome.storage.local.set({"mTreeI": 0}).then(() => console.log("mTree i Stored"));
+
+
   prof = response["data"];
+
+  delete prof.value;
+  // Random number
+  prof.ratekey = 2;
+  prof.i = 1;
+  prof.root = BigInt(prof.root);
+  prof.key = BigInt(prof.key);
+  prof.siblings = prof.siblings.map(x => BigInt(x));
+  console.log(prof);
+
+
+  return prof;
+}
+
+async function runFullProve() {
+
+  console.log("Attest again try");
+  
+  let prof = null;
+  const result = await chrome.storage.local.get(["mTree"]);
+  if (result.hasOwnProperty("mTree")) {
+    let offset;
+    await chrome.storage.local.get(["mTreeI"]).then(async (result) => {
+      offset = result.mTreeI;
+      console.log("In the i thingy and offset is " + offset);
+      chrome.storage.local.set({"mTreeI": offset + 1}).then(() => console.log(`mTree i Updated as ${offset + 1}`));
+    });
+    console.log(`By down here, offset is ${offset} and ${offset + 1 >= 4}`);
+    await chrome.storage.local.get(["mTree"]).then(async (result) => {
+      console.log(`Tree is ${JSON.parse(result.mTree)}`);
+      prof = JSON.parse(result.mTree)
+      delete prof.value;
+      prof.ratekey = 2;
+      prof.i = offset + 3;
+      prof.root = BigInt(prof.root);
+      prof.key = BigInt(prof.key);
+      prof.siblings = prof.siblings.map(x => BigInt(x));
+    });
+    if (offset + 1 >= 3) {
+      await chrome.storage.local.remove(["mTree"]).then(() => console.log("Had to flush the mTree storage"));
+      // await chrome.storage.local.remove(["mTreeI"]).then(() => console.log("Had to flush the mTreeI storage"));
+    }
+  } else {
+    prof = await attestAndIssue();
+  }
+
+  console.log(`Prof i is ${prof.i}`);
 
   // Computing proofs for the merkle tree thingy
   const MWasm = chrome.runtime.getURL("/assets/verify/verify_js/verify.wasm");
@@ -66468,17 +66519,6 @@ async function runFullProve() {
     console.log("Zkey file asfor merkle tree:", Mzkeyint);
   })
   .catch(error => console.error("Error reading zkey file:", error));
-
-  delete prof.value;
-  // Random number
-  prof.ratekey = 2;
-  prof.i = 1;
-  prof.root = BigInt(prof.root);
-  prof.key = BigInt(prof.key);
-  prof.siblings = prof.siblings.map(x => BigInt(x));
-  console.log(prof);
-
-
 
   const { proof: Mproof, publicSignals: Mpub } = await snarkjs.groth16.fullProve(prof, Mwasmint, Mzkeyint);
   console.log(`MProof is ${Mpub}`);

@@ -7,41 +7,6 @@
 console.log('Background script initialized and listening for messages.');
 
 let id = -1;
-
-chrome.runtime.onMessage.addListener(
-  function(request, sender, sendResponse) {
-    id++;
-    // console.log('Message received in background script:', request);
-    // console.log('Sender:', sender);
-
-    if (request.action === "fetchDataFromServer") {
-      console.log('Action "fetchDataFromServer" recognized. Initiating fetch...');
-      fetch('http://localhost:4000/attest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 'att': request.publicSignals[0], 'id': Math.floor(Math.random() * 100), 'key': request.key, 'emailProof': request.emailProof }) // Change the att to whatever
-      }).then(r => r.json()).then(data => sendResponse({ success: true, data }))
-      .catch(err => sendResponse({ success: false, error: err.message }));
-      console.log("Done");
-      return true;
-    }
-    if (request.action === "POST") {
-      fetch("http://localhost:5000/valid", {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token })
-      })
-      .then(r => r.json())
-      .then(console.log)
-      .catch(console.error);
-      return true;
-    }
-
-    // If the message action is not recognized, log it and don't respond
-    console.log('Unrecognized message action. No response sent from background script.');
-  }
-);
-
 async function headerUpdate(headerVal) {
   const ruleId = 1; // arbitrary ID for your rule
 
@@ -78,7 +43,7 @@ async function headerUpdate(headerVal) {
   });
 }
 
-let tokeen = null;
+let tokeen = -1, sendee = null;
 
 chrome.webRequest.onHeadersReceived.addListener(
   (details) => {
@@ -100,45 +65,47 @@ chrome.webRequest.onHeadersReceived.addListener(
   ["responseHeaders"]
 );
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  console.log("Inside the GETTOKEN message thingy and msg is " + JSON.stringify(msg));
-  // Check for a specific message from the popup
-  if (msg.request === "GET_TOKEN") {
-    console.log("Popup is asking for the token...");
-    // Send the stored token back
-    sendResponse({ token: tokeen });
+
+chrome.runtime.onMessage.addListener(
+  function(request, sender, sendResponse) {
+    id++;
+    // console.log('Message received in background script:', request);
+    // console.log('Sender:', sender);
+
+    if (request.action === "fetchDataFromServer") {
+      console.log('Action "fetchDataFromServer" recognized. Initiating fetch...');
+      fetch('http://localhost:4000/attest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 'att': request.publicSignals[0], 'id': Math.floor(Math.random() * 100), 'key': request.key, 'emailProof': request.emailProof }) // Change the att to whatever
+      }).then(r => r.json()).then(data => sendResponse({ success: true, data }))
+      .catch(err => sendResponse({ success: false, error: err.message }));
+      console.log("Done");
+      return true;
+    }
+    if (request.action === "POST") {
+      fetch("http://localhost:5000/valid", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token })
+      })
+      .then(r => r.json())
+      .then(console.log)
+      .catch(console.error);
+      return true;
+    }
+    if (request.action === "GET_TOKEN") {
+      console.log("Popup is asking for the token...");
+      // Send the stored token back
+      sendee = tokeen;
+      tokeen = -1;
+      sendResponse({ token: sendee });
+    }
+
+    // If the message action is not recognized, log it and don't respond
+    console.log('Unrecognized message action. No response sent from background script.');
   }
-  return true;
-});
-
-// chrome.runtime.onInstalled.addListener(() => {
-//   if (chrome.storage.local.get(["token"]) != null) {
-//     const rule = {
-//       id: 1,
-//       priority: 1,
-//       action: {
-//         type: "modifyHeaders",
-//         requestHeaders: [
-//           { header: "token", operation: "set", value: "ABC" }
-//         ]
-//       },
-//       condition: {
-//         urlFilter: "*://*/*",
-//         resourceTypes: ["xmlhttprequest", "main_frame", "sub_frame", "script"]
-//       }
-//     };
-
-//     chrome.declarativeNetRequest.updateDynamicRules({
-//       addRules: [rule],
-//       removeRuleIds: [1]
-//     }, () => {
-//       if (chrome.runtime.lastError)
-//         console.error("Failed to add rule:", chrome.runtime.lastError);
-//       else
-//         console.log("Header rule active");
-//     });
-//   }
-// });
+);
 
 /******/ })()
 ;
