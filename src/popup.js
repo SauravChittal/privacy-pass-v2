@@ -10,7 +10,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 (async () => {
   const response = await chrome.runtime.sendMessage({ request: "GET_TOKEN" });
-  console.log("Token from background:", response.token);
 })();
 
 async function getAndStoreFile() {
@@ -180,7 +179,7 @@ async function runFullProve() {
       prof.key = BigInt(prof.key);
       prof.siblings = prof.siblings.map(x => BigInt(x));
     });
-    if (offset + 1 >= 3) {
+    if (offset + 1 >= 199) {
       await chrome.storage.local.remove(["mTree"]).then(() => console.log("Had to flush the mTree storage"));
       // await chrome.storage.local.remove(["mTreeI"]).then(() => console.log("Had to flush the mTreeI storage"));
     }

@@ -54,7 +54,7 @@ chrome.webRequest.onHeadersReceived.addListener(
     if (tokenHeader) {
       console.log('Token found:', tokenHeader.value);
       // chrome.storage.local.set({"token": tokenHeader.value}).then(() => console.log("Token Stored, in webRequest"));
-      headerUpdate(tokenHeader.value);
+      // headerUpdate(tokenHeader.value);
       // alert("Please wait while Privacy Pass does its thing");
       tokeen = tokenHeader.value;
     } else {
@@ -92,6 +92,7 @@ chrome.runtime.onMessage.addListener(
       .then(r => r.json())
       .then(console.log)
       .catch(console.error);
+      headerUpdate(JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token }));
       return true;
     }
     if (request.action === "GET_TOKEN") {
