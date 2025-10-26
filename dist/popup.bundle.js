@@ -66316,11 +66316,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   sendResponse({ ok: true });
 });
 
-(async () => {
-  const response = await chrome.runtime.sendMessage({ request: "GET_TOKEN" });
-  console.log("Token from background:", response.token);
-})();
-
 async function getAndStoreFile() {
   let filee = null;
   // File Upload (Evidently not working)
@@ -66360,7 +66355,7 @@ async function getAndStoreFile() {
   return filee;
 }
 
-async function attestAndIssue() {
+async function attestAndIssue(tokeen) {
   let file = getAndStoreFile();
 
   const sdk = (0,_zk_email_sdk__WEBPACK_IMPORTED_MODULE_0__["default"])();
@@ -66399,7 +66394,7 @@ async function attestAndIssue() {
   })
   .catch(error => console.error("Error reading zkey file:", error));
 
-  const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 2}, wasmint, zint);
+  const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 2, "challToken": tokeen}, wasmint, zint);
 
   if (file == null) {
     return 1;
@@ -66464,37 +66459,51 @@ async function attestAndIssue() {
   return prof;
 }
 
+async function getInfoFromBackground() {
+  return new Promise((resolve, reject) => {
+    chrome.runtime.sendMessage({ action: "GET_TOKEN" }, (response) => {
+      if (chrome.runtime.lastError) {
+        reject(chrome.runtime.lastError);
+      } else {
+        resolve(response.token);
+      }
+    });
+  });
+}
+
 async function runFullProve() {
 
-  console.log("Attest again try");
+  console.log("Attest again try, before promise");
+  const myToken = await getInfoFromBackground();
+  console.log(`Token gotten is ${myToken}`);
   
   let prof = null;
-  const result = await chrome.storage.local.get(["mTree"]);
-  if (result.hasOwnProperty("mTree")) {
-    let offset;
-    await chrome.storage.local.get(["mTreeI"]).then(async (result) => {
-      offset = result.mTreeI;
-      console.log("In the i thingy and offset is " + offset);
-      chrome.storage.local.set({"mTreeI": offset + 1}).then(() => console.log(`mTree i Updated as ${offset + 1}`));
-    });
-    console.log(`By down here, offset is ${offset} and ${offset + 1 >= 4}`);
-    await chrome.storage.local.get(["mTree"]).then(async (result) => {
-      console.log(`Tree is ${JSON.parse(result.mTree)}`);
-      prof = JSON.parse(result.mTree)
-      delete prof.value;
-      prof.ratekey = 2;
-      prof.i = offset + 3;
-      prof.root = BigInt(prof.root);
-      prof.key = BigInt(prof.key);
-      prof.siblings = prof.siblings.map(x => BigInt(x));
-    });
-    if (offset + 1 >= 199) {
-      await chrome.storage.local.remove(["mTree"]).then(() => console.log("Had to flush the mTree storage"));
-      // await chrome.storage.local.remove(["mTreeI"]).then(() => console.log("Had to flush the mTreeI storage"));
-    }
-  } else {
-    prof = await attestAndIssue();
-  }
+  // const result = await chrome.storage.local.get(["mTree"]);
+  // if (result.hasOwnProperty("mTree")) {
+  //   let offset;
+  //   await chrome.storage.local.get(["mTreeI"]).then(async (result) => {
+  //     offset = result.mTreeI;
+  //     console.log("In the i thingy and offset is " + offset);
+  //     chrome.storage.local.set({"mTreeI": offset + 1}).then(() => console.log(`mTree i Updated as ${offset + 1}`));
+  //   });
+  //   console.log(`By down here, offset is ${offset} and ${offset + 1 >= 4}`);
+  //   await chrome.storage.local.get(["mTree"]).then(async (result) => {
+  //     console.log(`Tree is ${JSON.parse(result.mTree)}`);
+  //     prof = JSON.parse(result.mTree)
+  //     delete prof.value;
+  //     prof.ratekey = 2;
+  //     prof.i = offset + 3;
+  //     prof.root = BigInt(prof.root);
+  //     prof.key = BigInt(prof.key);
+  //     prof.siblings = prof.siblings.map(x => BigInt(x));
+  //   });
+  //   if (offset + 1 >= 199) {
+  //     await chrome.storage.local.remove(["mTree"]).then(() => console.log("Had to flush the mTree storage"));
+  //     // await chrome.storage.local.remove(["mTreeI"]).then(() => console.log("Had to flush the mTreeI storage"));
+  //   }
+  // } else {
+    prof = await attestAndIssue(myToken);
+  // }
 
   console.log(`Prof i is ${prof.i}`);
 

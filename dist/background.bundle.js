@@ -101,10 +101,16 @@ chrome.runtime.onMessage.addListener(
       sendee = tokeen;
       tokeen = -1;
       sendResponse({ token: sendee });
+      // setTimeout(() => {
+      //   sendee = tokeen;
+      //   tokeen = -1;
+      //   sendResponse({ token: sendee });
+      // }, 1000);
+      // return true;
     }
 
     // If the message action is not recognized, log it and don't respond
-    console.log('Unrecognized message action. No response sent from background script.');
+    console.log(`Unrecognized message action. No response sent from background script. Action is ${JSON.stringify(request)}`);
   }
 );
 

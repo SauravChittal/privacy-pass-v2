@@ -8,10 +8,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   sendResponse({ ok: true });
 });
 
-(async () => {
-  const response = await chrome.runtime.sendMessage({ request: "GET_TOKEN" });
-})();
-
 async function getAndStoreFile() {
   let filee = null;
   // File Upload (Evidently not working)
@@ -51,7 +47,7 @@ async function getAndStoreFile() {
   return filee;
 }
 
-async function attestAndIssue() {
+async function attestAndIssue(tokeen) {
   let file = getAndStoreFile();
 
   const sdk = zkeSDK();
@@ -90,7 +86,7 @@ async function attestAndIssue() {
   })
   .catch(error => console.error("Error reading zkey file:", error));
 
-  const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 2}, wasmint, zint);
+  const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 2, "challToken": tokeen}, wasmint, zint);
 
   if (file == null) {
     return 1;
@@ -155,9 +151,23 @@ async function attestAndIssue() {
   return prof;
 }
 
+async function getInfoFromBackground() {
+  return new Promise((resolve, reject) => {
+    chrome.runtime.sendMessage({ action: "GET_TOKEN" }, (response) => {
+      if (chrome.runtime.lastError) {
+        reject(chrome.runtime.lastError);
+      } else {
+        resolve(response.token);
+      }
+    });
+  });
+}
+
 async function runFullProve() {
 
-  console.log("Attest again try");
+  console.log("Attest again try, before promise");
+  const myToken = await getInfoFromBackground();
+  console.log(`Token gotten is ${myToken}`);
   
   let prof = null;
   const result = await chrome.storage.local.get(["mTree"]);
@@ -184,7 +194,7 @@ async function runFullProve() {
       // await chrome.storage.local.remove(["mTreeI"]).then(() => console.log("Had to flush the mTreeI storage"));
     }
   } else {
-    prof = await attestAndIssue();
+    prof = await attestAndIssue(myToken);
   }
 
   console.log(`Prof i is ${prof.i}`);
