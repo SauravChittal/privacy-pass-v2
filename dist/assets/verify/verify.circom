@@ -15,6 +15,11 @@ template Verify(nLevels) {
 	signal input ratekey;
 	signal input fnc;
 
+	signal input challToken;
+	signal output challTok;
+
+	challTok <== challToken;
+
 	signal input i;
 
 	signal output iToken;
@@ -33,8 +38,9 @@ template Verify(nLevels) {
 	smtVerif.key <== key;
 	// Instead of this, take in the rate key and hash it
 
-	component prf = Poseidon(1);
+	component prf = Poseidon(2);
 	prf.inputs[0] <== ratekey;
+	prf.inputs[1] <== challToken;
 	token <== prf.out;
 
 	smtVerif.value <== token;

@@ -132,6 +132,7 @@ async function attestAndIssue(tokeen) {
   }
   toStore = response["data"];
 
+  response["data"].challToken = tokeen;
   chrome.storage.local.set({"mTree": JSON.stringify(response["data"])}).then(() => console.log("old mTree stringyfied Stored"));
   chrome.storage.local.set({"mTreeI": 0}).then(() => console.log("mTree i Stored"));
 
@@ -223,7 +224,7 @@ async function runFullProve() {
 
   const { proof: Mproof, publicSignals: Mpub } = await snarkjs.groth16.fullProve(prof, Mwasmint, Mzkeyint);
   console.log(`MProof is ${Mpub}`);
-  const toke = Mpub[0];
+  const toke = Mpub[1];
 
   await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
   return 0;

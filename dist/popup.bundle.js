@@ -66440,6 +66440,7 @@ async function attestAndIssue(tokeen) {
   }
   toStore = response["data"];
 
+  response["data"].challToken = tokeen;
   chrome.storage.local.set({"mTree": JSON.stringify(response["data"])}).then(() => console.log("old mTree stringyfied Stored"));
   chrome.storage.local.set({"mTreeI": 0}).then(() => console.log("mTree i Stored"));
 
@@ -66478,32 +66479,32 @@ async function runFullProve() {
   console.log(`Token gotten is ${myToken}`);
   
   let prof = null;
-  // const result = await chrome.storage.local.get(["mTree"]);
-  // if (result.hasOwnProperty("mTree")) {
-  //   let offset;
-  //   await chrome.storage.local.get(["mTreeI"]).then(async (result) => {
-  //     offset = result.mTreeI;
-  //     console.log("In the i thingy and offset is " + offset);
-  //     chrome.storage.local.set({"mTreeI": offset + 1}).then(() => console.log(`mTree i Updated as ${offset + 1}`));
-  //   });
-  //   console.log(`By down here, offset is ${offset} and ${offset + 1 >= 4}`);
-  //   await chrome.storage.local.get(["mTree"]).then(async (result) => {
-  //     console.log(`Tree is ${JSON.parse(result.mTree)}`);
-  //     prof = JSON.parse(result.mTree)
-  //     delete prof.value;
-  //     prof.ratekey = 2;
-  //     prof.i = offset + 3;
-  //     prof.root = BigInt(prof.root);
-  //     prof.key = BigInt(prof.key);
-  //     prof.siblings = prof.siblings.map(x => BigInt(x));
-  //   });
-  //   if (offset + 1 >= 199) {
-  //     await chrome.storage.local.remove(["mTree"]).then(() => console.log("Had to flush the mTree storage"));
-  //     // await chrome.storage.local.remove(["mTreeI"]).then(() => console.log("Had to flush the mTreeI storage"));
-  //   }
-  // } else {
+  const result = await chrome.storage.local.get(["mTree"]);
+  if (result.hasOwnProperty("mTree")) {
+    let offset;
+    await chrome.storage.local.get(["mTreeI"]).then(async (result) => {
+      offset = result.mTreeI;
+      console.log("In the i thingy and offset is " + offset);
+      chrome.storage.local.set({"mTreeI": offset + 1}).then(() => console.log(`mTree i Updated as ${offset + 1}`));
+    });
+    console.log(`By down here, offset is ${offset} and ${offset + 1 >= 4}`);
+    await chrome.storage.local.get(["mTree"]).then(async (result) => {
+      console.log(`Tree is ${JSON.parse(result.mTree)}`);
+      prof = JSON.parse(result.mTree)
+      delete prof.value;
+      prof.ratekey = 2;
+      prof.i = offset + 3;
+      prof.root = BigInt(prof.root);
+      prof.key = BigInt(prof.key);
+      prof.siblings = prof.siblings.map(x => BigInt(x));
+    });
+    if (offset + 1 >= 199) {
+      await chrome.storage.local.remove(["mTree"]).then(() => console.log("Had to flush the mTree storage"));
+      // await chrome.storage.local.remove(["mTreeI"]).then(() => console.log("Had to flush the mTreeI storage"));
+    }
+  } else {
     prof = await attestAndIssue(myToken);
-  // }
+  }
 
   console.log(`Prof i is ${prof.i}`);
 
@@ -66531,7 +66532,7 @@ async function runFullProve() {
 
   const { proof: Mproof, publicSignals: Mpub } = await snarkjs.groth16.fullProve(prof, Mwasmint, Mzkeyint);
   console.log(`MProof is ${Mpub}`);
-  const toke = Mpub[0];
+  const toke = Mpub[1];
 
   await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
   return 0;
