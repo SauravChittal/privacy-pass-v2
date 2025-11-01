@@ -66475,8 +66475,9 @@ async function getInfoFromBackground() {
 async function runFullProve() {
 
   console.log("Attest again try, before promise");
+  const start = Date.now();
   const myToken = await getInfoFromBackground();
-  console.log(`Token gotten is ${myToken}`);
+  console.log(`Token gotten is ${myToken} and start is ${start}`);
   
   let prof = null;
   const result = await chrome.storage.local.get(["mTree"]);
@@ -66535,6 +66536,8 @@ async function runFullProve() {
   const toke = Mpub[1];
 
   await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
+  const end = Date.now();
+  console.log(`Finally it took ${end - start} ms to run`);
   return 0;
 }
 

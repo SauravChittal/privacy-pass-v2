@@ -89,7 +89,7 @@ chrome.runtime.onMessage.addListener(
       .then(console.log)
       .catch(console.error);
       headerUpdate(JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token }));
-      return true;
+      return;
     }
     if (request.action === "GET_TOKEN") {
       console.log("Popup is asking for the token...");
