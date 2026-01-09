@@ -24,6 +24,8 @@ module.exports = {
         { from: 'manifest.json', to: 'manifest.json' },
         { from: 'popup.html', to: 'popup.html' },
         { from: 'snarkjs.js', to: 'snarkjs.js'},
+        { from: 'options.html', to: 'options.html' },
+        { from: 'options.js', to: 'options.bundle.js' },
         {
           from: 'node_modules/@zk-email/sdk/assets',
           to: 'zk-assets',

@@ -3,8 +3,12 @@
   "name": "SnarkJS Extension",
   "version": "1.0",
   "description": "Testing zKSnarks",
-  "permissions": ["storage", "tabs", "<all_urls>", "scripting", "activeTab", "webRequest", "declarativeNetRequest", "host_permissions"],
+  "permissions": ["storage", "tabs", "<all_urls>", "scripting", "activeTab", "webRequest", "declarativeNetRequest", "host_permissions", "unlimitedStorage"],
   "host_permissions": ["<all_urls>"],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "action": {
     "default_popup": "popup.html"
   },
@@ -18,7 +22,7 @@
     }
   ],
   "web_accessible_resources": [{
-    "resources": ["/assets/verify/verify_js/verify.wasm", "/assets/verify/verify.zkey", "zk-assets/*", "/assets/prf/prf.wasm", "/assets/prf/prf.zkey", "assets/residency.eml"],
+    "resources": ["/assets/verify/verify_js/verify.wasm", "/assets/verify/verify.zkey", "zk-assets/*", "/assets/prf/prf.wasm", "/assets/prf/prf.zkey", "assets/residency.eml", "/assets/eddsa/eddsaposeidon.wasm", "/assets/eddsa/eddsaposeidon.zkey"],
     "matches": ["https://forum.vivaldi.net/*", "http://localhost:443/*", "<all_urls>", "https://github.com/*"]
                               }],
                               "content_security_policy": {

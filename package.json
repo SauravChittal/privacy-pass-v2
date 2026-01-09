@@ -15,7 +15,7 @@
     "webpack-cli": "^6.0.1"
   },
   "dependencies": {
-    "@zk-email/sdk": "^1.0.3",
+    "@zk-email/sdk": "^3.0.0-nightly.13",
     "fs": "^0.0.1-security",
     "snarkjs": "^0.7.5"
   },

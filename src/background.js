@@ -70,7 +70,7 @@ chrome.runtime.onMessage.addListener(
 
     if (request.action === "fetchDataFromServer") {
       console.log('Action "fetchDataFromServer" recognized. Initiating fetch...');
-      fetch('http://localhost:4000/attest', {
+      fetch('http://10.168.2.217:4000/attest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 'att': request.publicSignals[0], 'id': Math.floor(Math.random() * 100), 'key': request.key, 'emailProof': request.emailProof }) // Change the att to whatever
@@ -80,7 +80,7 @@ chrome.runtime.onMessage.addListener(
       return true;
     }
     if (request.action === "POST") {
-      fetch("http://localhost:5000/valid", {
+      fetch("http://10.168.2.217:5000/valid", {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token })
@@ -92,7 +92,7 @@ chrome.runtime.onMessage.addListener(
       return;
     }
     if (request.action === "GET_TOKEN") {
-      console.log("Popup is asking for the token...");
+      // console.log("Popup is asking for the token...");
       // Send the stored token back
       sendee = tokeen;
       tokeen = -1;

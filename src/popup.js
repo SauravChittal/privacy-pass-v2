@@ -3,62 +3,78 @@
 import zkeSDK from '@zk-email/sdk';
 // import fs from 'fs';
 
+/**
+ * TODO
+ * 1) Make sure to sanitize input. For eg, in the final function, need to confirm whether the final proof verified or not. If not need to say something
+ * 2) Need to put a loop or something. This will run on the first page on the user's tab. But if they change the URL, it won't work
+ */
+
+const type = "ZKEMAIL";
+
+// Initial token collection, needs to wait for it from the background script
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   console.log("Content script got:", msg);
   sendResponse({ ok: true });
 });
 
+window.addEventListener("DOMContentLoaded", () => {
+  const settingsButton = document.getElementById("go-to-options");
+
+  // Check if it exists before adding the listener to avoid the error
+  if (settingsButton) {
+      settingsButton.addEventListener("click", () => {
+          chrome.runtime.openOptionsPage();
+      });
+  } else {
+      console.error("Could not find the button! Check your HTML IDs.");
+  }
+});
+
+/**
+ * @returns The file that has been stored. Else -1
+ * This function mainly retrives the file stored by the user in the options tab, returns -1 otherwise
+*/
 async function getAndStoreFile() {
   let filee = null;
-  // File Upload (Evidently not working)
-  window.addEventListener("DOMContentLoaded", () => {
-    console.log("Test");
-    const fileInput = document.getElementById("file");
-    if (!fileInput) {
-      console.log("File input not found!");
-      return;
-    }
-    console.log("Woah");
-    fileInput.addEventListener("change", (event) => {
-      const fileto = event.target.files[0];
-      if (!fileto) return;
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        console.log("File contents:", reader.result);
-        chrome.storage.local.set({"file": reader.result}).then(() => console.log("File Stored"));
-      };
-      reader.onerror = (err) => {
-        console.error("Error reading file:", err);
-      };
-      reader.readAsText(fileto);
-    });
-  });
-  console.log("-----------------------------------");
-
-  if (chrome.storage.local.get(["file"]) != null) {
-    chrome.storage.local.get(["file"]).then((result) => {
-      console.log(`Value is ${result.file}`);
-      filee = result.file
-    });
-    // await new Promise(resolve => setTimeout(resolve, 5000));
-    console.log(`Filee is ${filee}`);
+  const result = await chrome.storage.local.get(["file"]);
+  if (result.hasOwnProperty("file")) {
+    filee = result.file;
+  } else {
+    alert("No file has been enabled");
+    return -1;
   }
+  // const filePath = chrome.runtime.getURL("/assets/residency.eml");
+
+  // await fetch(filePath)
+  //   .then(async response => {
+  //     filee = await response.text();
+  //   })
+  //   .catch(error => console.error("Error reading binary file:", error));
+
+  console.log(`Filee is ${filee}`);
   return filee;
 }
 
+/**
+ * 
+ * @param {Takes the token provided initially by the website} tokeen 
+ * @returns Merkle Tree proof or -1 if the above function returned -1
+ * This function is reponsible for creating proof that you have DSA key or email and sending it to Attestation and Issuance server.
+ * This function is split into 2 based on which "mode" you choose
+ * This function then takes the output of the server and modifies it to be more feasible here.
+ */
 async function attestAndIssue(tokeen) {
-  let file = getAndStoreFile();
+  let file = await getAndStoreFile();
+  if (file == -1) {
+    return file;
+  }
 
   const sdk = zkeSDK();
 
-  let token = 0;
-  let prof, key, toStore;
+  let prof, key;
   let emailProof;
-
-  /*
-  * This code below is for the attestation portion of the extension
-  */
+  let response;
 
   // Getting Wasm, Zkey and into wasmint, zint
   // wasmint 2 is for witness calculation
@@ -70,7 +86,6 @@ async function attestAndIssue(tokeen) {
     .then(response => response.arrayBuffer())
     .then(arrayBuffer => {
       wasmint = new Uint8Array(arrayBuffer);
-      console.log("Was, file as Uint8Array:", wasmint);
     })
     .catch(error => console.error("Error reading binary file:", error));
 
@@ -79,62 +94,95 @@ async function attestAndIssue(tokeen) {
   const filePath2 = chrome.runtime.getURL("/assets/prf/prf.zkey");
 
   await fetch(filePath2)
-  .then(response => response.arrayBuffer())
-  .then(arrayBuffer => {
-    zint = new Uint8Array(arrayBuffer);
-    console.log("Zkey file as Uint8Array:", zint);
-  })
-  .catch(error => console.error("Error reading zkey file:", error));
+    .then(response => response.arrayBuffer())
+    .then(arrayBuffer => {
+      zint = new Uint8Array(arrayBuffer);
+    })
+    .catch(error => console.error("Error reading zkey file:", error));
 
-  const { proof, publicSignals } = await snarkjs.groth16.fullProve({"time": 5, "rateKey": 2, "challToken": tokeen}, wasmint, zint);
+  console.log(`Troken is ${tokeen}`);
 
-  if (file == null) {
-    return 1;
-  }
-    
-  // Assume that the file itself is already presented fix that TODO
-  // Assume that the actual file is stored in a variable called "file"
-  const bluey = await sdk.getBlueprint("Bisht13/SuccinctZKResidencyInvite@v2");
-  const prover = bluey.createProver({ isLocal: true });
-  console.log("After the prover");
+  const { proof, publicSignals } = await snarkjs.groth16.fullProve({ "time": 5, "rateKey": 2, "challToken": tokeen }, wasmint, zint);
 
-  if (file == null) {
-    return 1;
-  }
-  
-  // Generate the proof
-  if (chrome.storage.local.get(["proof"]) == null) {
-    emailProof = await prover.generateProof(file);
-    chrome.storage.local.set({"proof": emailProof}).then(() => console.log("Proof Stored"));
-  } else {
-    console.log("Inside here?");
-    await chrome.storage.local.get(["proof"]).then((result) => {
-      console.log(`Value is ${result.proof}`);
-       emailProof = result.proof
-    });
-  }
-    
-  console.log(`Pubs is ${publicSignals[0]} and emailProof is ${emailProof}`);
-
-  const response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals });
-  console.log(`Response is ${response}`);
-  for (let i in response) {
-    console.log(`${i} maps to ${response[i]}`);
-    if (i === "data") {
-      let k = response[i];
-      for (let j in k) {
-        console.log(`In data ${j} goes to ${k[j]} and ${typeof(j)} maps to ${typeof(k[j])}`);
-        if (j === "siblings") {
-          console.log(`For siblings, type is ${typeof(k[j][0])}`);
-        }
-      }
+  if (type === "ZKEMAIL") {
+    console.log(`In here and file is ${file}`);
+    if (file == null) {
+      return 1;
     }
+
+    // Assume that the file itself is already presented fix that TODO
+    // Assume that the actual file is stored in a variable called "file"
+    const bluey = await sdk.getBlueprint("Bisht13/SuccinctZKResidencyInvite@v2");
+    const prover = bluey.createProver();
+    // const prover = bluey.createProver();
+
+    if (file == null) {
+      return 1;
+    }
+
+    // Generate the proof
+    const result = await chrome.storage.local.get(["file"]);
+    if (result.hasOwnProperty("proof")) {
+      await chrome.storage.local.get(["proof"]).then((result) => {
+        console.log(`Value is ${result.proof}`);
+        emailProof = result.proof
+      });
+    } else {
+      console.log(`file is ${file}`);
+      emailProof = await prover.generateProof(file);
+      console.log(`Email proof is ${emailProof}`);
+      chrome.storage.local.set({ "proof": emailProof }).then(() => console.log("Proof Stored"));
+    }
+
+    console.log(`Pubs is ${publicSignals[0]} and emailProof is ${emailProof}`);
+
+    response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals });
+    console.log(`Response is ${response}`);
+  } else if (type === "EDDSA") {
+    // Need to first read eddsaPoseidon zk and wasm files
+    const filePathEP = chrome.runtime.getURL("/assets/eddsa/eddsaposeidon.wasm");
+
+    let wasmintEP;
+
+    await fetch(filePathEP)
+      .then(response => response.arrayBuffer())
+      .then(arrayBuffer => {
+        wasmintEP = new Uint8Array(arrayBuffer);
+      })
+      .catch(error => console.error("Error reading binary file:", error));
+
+    let zintEP;
+
+    const filePath2EP = chrome.runtime.getURL("/assets/eddsa/eddsaposeidon.zkey");
+
+    await fetch(filePath2EP)
+      .then(response => response.arrayBuffer())
+      .then(arrayBuffer => {
+        zintEP = new Uint8Array(arrayBuffer);
+      })
+      .catch(error => console.error("Error reading zkey file:", error));
+
+    const input = {
+      "enabled": "1", "Ax": "15944627324083773346390189001500210680939402028015651549526524193195473201952",
+      "Ay": "17251889856797524237981285661279357764562574766148660962999867467495459148286",
+      "S": "719423466960100536815219984091461547618047721989819848960065284130969424009",
+      "R8x": "14021219264176114698656285200925183015004950119566700345808626607587007258652",
+      "R8y": "722845713210012403245093368934831287436133400350912012728600696178479669333",
+      "M": "42"
+    }
+
+    // Now to run the proof
+    const poof = await snarkjs.groth16.fullProve(input, wasmintEP, zintEP);
+    console.log(`Out here and proof is ${poof.proof} and ${poof.publicSignals}`);
+    emailProof = poof.proof
+    response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals });
   }
+  // console.log(`Response is ${response}`);
   toStore = response["data"];
 
   response["data"].challToken = tokeen;
-  chrome.storage.local.set({"mTree": JSON.stringify(response["data"])}).then(() => console.log("old mTree stringyfied Stored"));
-  chrome.storage.local.set({"mTreeI": 0}).then(() => console.log("mTree i Stored"));
+  chrome.storage.local.set({ "mTree": JSON.stringify(response["data"]) }).then(() => console.log("old mTree stringyfied Stored"));
+  chrome.storage.local.set({ "mTreeI": 0 }).then(() => console.log("mTree i Stored"));
 
 
   prof = response["data"];
@@ -152,6 +200,7 @@ async function attestAndIssue(tokeen) {
   return prof;
 }
 
+// I believe this is also to get the token from the website
 async function getInfoFromBackground() {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({ action: "GET_TOKEN" }, (response) => {
@@ -164,20 +213,23 @@ async function getInfoFromBackground() {
   });
 }
 
+/**
+ * 
+ * @returns 0
+ * This is the main function, that takes the merkle tree commitment proof gotten from earlier (or from storage)
+ * and uses that to create a general proof for the origin website
+ */
 async function runFullProve() {
 
-  console.log("Attest again try, before promise");
-  const start = Date.now();
   const myToken = await getInfoFromBackground();
-  console.log(`Token gotten is ${myToken} and start is ${start}`);
-  
+
   let prof = null;
   const result = await chrome.storage.local.get(["mTree"]);
   if (result.hasOwnProperty("mTree")) {
     let offset;
     await chrome.storage.local.get(["mTreeI"]).then(async (result) => {
       offset = result.mTreeI;
-      console.log("In the i thingy and offset is " + offset);
+      // console.log("In the i thingy and offset is " + offset);
       chrome.storage.local.set({"mTreeI": offset + 1}).then(() => console.log(`mTree i Updated as ${offset + 1}`));
     });
     console.log(`By down here, offset is ${offset} and ${offset + 1 >= 4}`);
@@ -196,8 +248,15 @@ async function runFullProve() {
       // await chrome.storage.local.remove(["mTreeI"]).then(() => console.log("Had to flush the mTreeI storage"));
     }
   } else {
-    prof = await attestAndIssue(myToken);
+  const start = Date.now();
+  prof = await attestAndIssue(myToken);
+  if (prof == -1) {
+    return;
   }
+  const end = Date.now();
+  console.log(`Finally it took ${end - start} ms to run`);
+  }
+
 
   console.log(`Prof i is ${prof.i}`);
 
@@ -211,25 +270,23 @@ async function runFullProve() {
     .then(response => response.arrayBuffer())
     .then(arrayBuffer => {
       Mwasmint = new Uint8Array(arrayBuffer);
-      console.log("Was, file as for merkle tree:", Mwasmint);
+      // console.log("Was, file as for merkle tree:", Mwasmint);
     })
     .catch(error => console.error("Error reading binary file:", error));
 
   await fetch(MZkey)
-  .then(response => response.arrayBuffer())
-  .then(arrayBuffer => {
-    Mzkeyint = new Uint8Array(arrayBuffer);
-    console.log("Zkey file asfor merkle tree:", Mzkeyint);
-  })
-  .catch(error => console.error("Error reading zkey file:", error));
+    .then(response => response.arrayBuffer())
+    .then(arrayBuffer => {
+      Mzkeyint = new Uint8Array(arrayBuffer);
+      // console.log("Zkey file asfor merkle tree:", Mzkeyint);
+    })
+    .catch(error => console.error("Error reading zkey file:", error));
 
   const { proof: Mproof, publicSignals: Mpub } = await snarkjs.groth16.fullProve(prof, Mwasmint, Mzkeyint);
   console.log(`MProof is ${Mpub}`);
   const toke = Mpub[1];
 
   await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
-  const end = Date.now();
-  console.log(`Finally it took ${end - start} ms to run`);
   return 0;
 }
 
