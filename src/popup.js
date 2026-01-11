@@ -287,6 +287,14 @@ async function runFullProve() {
   const toke = Mpub[1];
 
   await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
+  const respo = await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
+  console.log(`respo is ${JSON.stringify(respo)}`);
+  if (respo["data"]["value"] === "The proof was correct!") {
+    console.log("The token was successfully verified");
+  } else {
+    console.log("The token didn't verify");
+  }
+  
   return 0;
 }
 
