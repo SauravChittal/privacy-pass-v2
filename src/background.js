@@ -68,12 +68,38 @@ chrome.runtime.onMessage.addListener(
     // console.log('Message received in background script:', request);
     // console.log('Sender:', sender);
 
+    if (request.action === "GET_COOKIES") {
+      chrome.cookies.get({
+        url: "http://localhost:3000/",
+        name: "format"
+      }, (cookie) => {
+        if (cookie) {
+          sendResponse({data: "Y"})
+        } else {
+          sendResponse({data: "N"})
+        }
+      });
+      return true;
+    }
+    if (request.action === "GET_DSA_COOKIES") {
+      chrome.cookies.get({
+        url: "http://localhost:3000/",
+        name: "type"
+      }, (cookie) => {
+        if (cookie) {
+          sendResponse({data: "Y"})
+        } else {
+          sendResponse({data: "N"})
+        }
+      });
+      return true;
+    }
     if (request.action === "fetchDataFromServer") {
       console.log('Action "fetchDataFromServer" recognized. Initiating fetch...');
       fetch('http://10.168.2.217:4000/attest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 'att': request.publicSignals[0], 'id': Math.floor(Math.random() * 100), 'key': request.key, 'emailProof': request.emailProof }) // Change the att to whatever
+        body: JSON.stringify({ 'att': request.publicSignals[0], 'id': Math.floor(Math.random() * 100), 'key': request.key, 'emailProof': request.emailProof, 'type': request.type }) // Change the att to whatever
       }).then(r => r.json()).then(data => sendResponse({ success: true, data }))
       .catch(err => sendResponse({ success: false, error: err.message }));
       console.log("Done");
@@ -85,11 +111,10 @@ chrome.runtime.onMessage.addListener(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token })
       })
-      .then(r => r.json())
-      .then(console.log)
-      .catch(console.error);
+      .then(r => r.json()).then(data => sendResponse({ success: true, data }))
+      .catch(err => sendResponse({ success: false, error: err.message }));
       headerUpdate(JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token }));
-      return;
+      return true;
     }
     if (request.action === "GET_TOKEN") {
       // console.log("Popup is asking for the token...");

@@ -57,6 +57,7 @@ template Verify(nLevels) {
 	// Now to create a new token
 	component prf2 = Poseidon(1);
 	prf2.inputs[0] <== ratekey + i;
+	// prf2.inputs[1] <== challToken + i;
 	iToken <== prf2.out;
 }
 

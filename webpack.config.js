@@ -11,6 +11,15 @@ module.exports = {
     background: './src/background.js',
   },
 
+  resolve: {
+    fallback: {
+      "buffer": require.resolve("buffer/"),
+      "stream": require.resolve("stream-browserify"),
+      "process": require.resolve("process/browser.js"),
+      "assert": require.resolve("assert/"),
+    }
+  },
+
   output: {
     filename: '[name].bundle.js',
     path: path.resolve(__dirname, 'dist'),
@@ -39,6 +48,10 @@ module.exports = {
     new webpack.DefinePlugin({
         'process.browser': JSON.stringify(process.browser),
         'process.version': JSON.stringify(process.version)
+    }),
+    new webpack.ProvidePlugin({
+      Buffer: ['buffer', 'Buffer'],
+      process: 'process/browser.js',
     }),
   ],
 }; 

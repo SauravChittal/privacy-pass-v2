@@ -3,7 +3,7 @@
   "name": "SnarkJS Extension",
   "version": "1.0",
   "description": "Testing zKSnarks",
-  "permissions": ["storage", "tabs", "<all_urls>", "scripting", "activeTab", "webRequest", "declarativeNetRequest", "host_permissions", "unlimitedStorage"],
+  "permissions": ["storage", "tabs", "<all_urls>", "scripting", "activeTab", "webRequest", "declarativeNetRequest", "host_permissions", "unlimitedStorage", "cookies"],
   "host_permissions": ["<all_urls>"],
   "options_ui": {
     "page": "options.html",
