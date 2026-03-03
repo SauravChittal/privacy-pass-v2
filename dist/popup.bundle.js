@@ -131349,6 +131349,9 @@ async function attestAndIssue(tokeen) {
 
   response["data"].challToken = tokeen;
   response["data"].ratekey = randRateKey;
+
+  console.log("The token is " + tokeen);
+
   chrome.storage.local.set({ "mTree": JSON.stringify(response["data"]) }).then(() => console.log("old mTree stringyfied Stored"));
   chrome.storage.local.set({ "mTreeI": 0 }).then(() => console.log("mTree i Stored"));
 
@@ -131409,7 +131412,7 @@ async function runFullProve() {
     await chrome.storage.local.get(["mTree"]).then(async (result) => {
       console.log(`Tree is ${JSON.parse(result.mTree)}`);
       prof = JSON.parse(result.mTree);
-      console.log(`The prof ratekey is ${prof.ratekey} and rand is ${randRateKey}`);
+      console.log(`The prof ratekey is ${prof.ratekey} and rand is ${randRateKey} and token is ${prof.challToken}`);
       delete prof.value;
       // prof.ratekey = randRateKey;
       prof.i = offset + 3;
@@ -131463,7 +131466,7 @@ async function runFullProve() {
   const toke = Mpub[1];
 
   const respo = await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
-  console.log(`respo is ${JSON.stringify(respo)}`);
+  console.log(`respo is ${JSON.stringify(respo)} and ${prof.challToken}`);
   if (respo["data"]["value"] === "The proof was correct!") {
     console.log("The token was successfully verified");
   } else {

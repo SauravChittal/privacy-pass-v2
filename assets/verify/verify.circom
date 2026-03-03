@@ -55,9 +55,10 @@ template Verify(nLevels) {
 	le.out === 1;
 	
 	// Now to create a new token
-	component prf2 = Poseidon(1);
-	prf2.inputs[0] <== ratekey + i;
-	// prf2.inputs[1] <== challToken + i;
+	component prf2 = Poseidon(3);
+	prf2.inputs[0] <== ratekey;
+	prf2.inputs[1] <== challToken;
+	prf2.inputs[2] <== i;
 	iToken <== prf2.out;
 }
 

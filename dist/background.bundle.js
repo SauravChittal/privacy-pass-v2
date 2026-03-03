@@ -74,7 +74,7 @@ chrome.runtime.onMessage.addListener(
 
     if (request.action === "GET_COOKIES") {
       chrome.cookies.get({
-        url: "http://localhost:3000/",
+        url: "http://localhost:5000/",
         name: "format"
       }, (cookie) => {
         if (cookie) {
@@ -87,7 +87,7 @@ chrome.runtime.onMessage.addListener(
     }
     if (request.action === "GET_DSA_COOKIES") {
       chrome.cookies.get({
-        url: "http://localhost:3000/",
+        url: "http://localhost:5000/",
         name: "type"
       }, (cookie) => {
         if (cookie) {
@@ -110,7 +110,7 @@ chrome.runtime.onMessage.addListener(
       return true;
     }
     if (request.action === "POST") {
-      fetch("http://10.168.2.217:5000/valid", {
+      fetch("http://localhost:5000/valid", {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 'publicSignals': request.publicSignals, 'proof': request.proof, 'token': request.token })
