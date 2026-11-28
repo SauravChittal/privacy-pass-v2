@@ -11,6 +11,15 @@ module.exports = {
     background: './src/background.js',
   },
 
+  resolve: {
+    fallback: {
+      "buffer": require.resolve("buffer/"),
+      "stream": require.resolve("stream-browserify"),
+      "process": require.resolve("process/browser.js"),
+      "assert": require.resolve("assert/"),
+    }
+  },
+
   output: {
     filename: '[name].bundle.js',
     path: path.resolve(__dirname, 'dist'),
@@ -24,6 +33,8 @@ module.exports = {
         { from: 'manifest.json', to: 'manifest.json' },
         { from: 'popup.html', to: 'popup.html' },
         { from: 'snarkjs.js', to: 'snarkjs.js'},
+        { from: 'options.html', to: 'options.html' },
+        { from: 'options.js', to: 'options.bundle.js' },
         {
           from: 'node_modules/@zk-email/sdk/assets',
           to: 'zk-assets',
@@ -37,6 +48,10 @@ module.exports = {
     new webpack.DefinePlugin({
         'process.browser': JSON.stringify(process.browser),
         'process.version': JSON.stringify(process.version)
+    }),
+    new webpack.ProvidePlugin({
+      Buffer: ['buffer', 'Buffer'],
+      process: 'process/browser.js',
     }),
   ],
 }; 

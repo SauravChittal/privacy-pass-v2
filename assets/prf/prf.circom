@@ -3,15 +3,15 @@ pragma circom 2.0.0;
 include "./poseidon.circom";
 
 template PRF() {
-        // time is for future use, the other 2 are for right now
         signal input time;
 
         signal input rateKey;
-        // signal input hash;
+	signal input challToken;
         signal output token;
 
-        component poseidon = Poseidon(1);
+        component poseidon = Poseidon(2);
         poseidon.inputs[0] <== rateKey;
+	poseidon.inputs[1] <== challToken;
 
         token <== poseidon.out;
         // hash === token;

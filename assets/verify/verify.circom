@@ -15,13 +15,18 @@ template Verify(nLevels) {
 	signal input ratekey;
 	signal input fnc;
 
+	signal input challToken;
+	signal output challTok;
+
+	challTok <== challToken;
+
 	signal input i;
 
 	signal output iToken;
 	
 	signal token;
 	
-	// Doing the SMT Verifier stuff to confirm existence in merkle tree first
+	// Membership Proof in Merkle Tree
 	component smtVerif = SMTVerifier(nLevels);
 	smtVerif.enabled <== enabled;
 	smtVerif.root <== root;
@@ -33,8 +38,9 @@ template Verify(nLevels) {
 	smtVerif.key <== key;
 	// Instead of this, take in the rate key and hash it
 
-	component prf = Poseidon(1);
+	component prf = Poseidon(2);
 	prf.inputs[0] <== ratekey;
+	prf.inputs[1] <== challToken;
 	token <== prf.out;
 
 	smtVerif.value <== token;
@@ -49,8 +55,10 @@ template Verify(nLevels) {
 	le.out === 1;
 	
 	// Now to create a new token
-	component prf2 = Poseidon(1);
-	prf2.inputs[0] <== ratekey + i;
+	component prf2 = Poseidon(3);
+	prf2.inputs[0] <== ratekey;
+	prf2.inputs[1] <== challToken;
+	prf2.inputs[2] <== i;
 	iToken <== prf2.out;
 }
 
