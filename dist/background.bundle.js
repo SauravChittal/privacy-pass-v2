@@ -139,6 +139,34 @@ chrome.runtime.onMessage.addListener(
   }
 );
 
+
+
+
+// background.js
+
+// 1. Set the idle detection threshold in seconds (minimum: 15 seconds)
+const IDLE_THRESHOLD = 15; // 1 minute
+chrome.idle.setDetectionInterval(IDLE_THRESHOLD);
+
+// 2. Listen for state changes ('active', 'idle', or 'locked')
+chrome.idle.onStateChanged.addListener((newState) => {
+  switch (newState) {
+    case "idle":
+      console.log("User is idle (no mouse/keyboard input on machine).");
+      // Execute idle logic: stop tracking timer, pause API syncing, etc.
+      break;
+
+    case "locked":
+      console.log("User's screen is locked or screensaver activated.");
+      break;
+
+    case "active":
+      console.log("User has returned and is active.");
+      // Resume background tasks or log time active
+      break;
+  }
+});
+
 /******/ })()
 ;
 //# sourceMappingURL=background.bundle.js.map

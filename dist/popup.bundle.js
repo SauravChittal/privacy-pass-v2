@@ -27594,7 +27594,7 @@ function il() {
   if (Q.process && Q.process.browser)
     A = "utf-8";
   else if (Q.process && Q.process.version) {
-    var g = parseInt("v20.17.0".split(".")[0].slice(1), 10);
+    var g = parseInt("v22.22.2".split(".")[0].slice(1), 10);
     A = g >= 6 ? "utf-8" : "binary";
   } else
     A = "utf-8";
@@ -31850,7 +31850,7 @@ function h8() {
 var yt = { exports: {} }, kt = { exports: {} }, mh;
 function mc() {
   if (mh) return kt.exports;
-  mh = 1, typeof process > "u" || !"v20.17.0" || "v20.17.0".indexOf("v0.") === 0 ||  false && 0 ? kt.exports = { nextTick: Q } : kt.exports = process;
+  mh = 1, typeof process > "u" || !"v22.22.2" || "v22.22.2".indexOf("v0.") === 0 ||  false && 0 ? kt.exports = { nextTick: Q } : kt.exports = process;
   function Q(A, g, I, C) {
     if (typeof A != "function")
       throw new TypeError('"callback" argument must be a function');
@@ -32071,7 +32071,7 @@ function hl() {
       y(s, k);
     };
   }
-  var I =  true && ["v0.10", "v0.9."].indexOf("v20.17.0".slice(0, 5)) > -1 ? setImmediate : A.nextTick, C;
+  var I =  true && ["v0.10", "v0.9."].indexOf("v22.22.2".slice(0, 5)) > -1 ? setImmediate : A.nextTick, C;
   G.WritableState = U;
   var B = Object.create(Ui());
   B.inherits = Og();
@@ -131209,15 +131209,7 @@ async function getAndStoreFile() {
     alert("No file has been enabled");
     return -1;
   }
-  // const filePath = chrome.runtime.getURL("/assets/residency.eml");
 
-  // await fetch(filePath)
-  //   .then(async response => {
-  //     filee = await response.text();
-  //   })
-  //   .catch(error => console.error("Error reading binary file:", error));
-
-  console.log(`Filee is ${filee}`);
   return filee;
 }
 
@@ -131242,39 +131234,9 @@ async function attestAndIssue(tokeen) {
   let response;
 
   let poseidon = await (0,circomlibjs__WEBPACK_IMPORTED_MODULE_2__.buildPoseidon)();
-  console.log(`Posei is ${poseidon.F.toString(poseidon([1, 2]))}`);
-
-  // Getting Wasm, Zkey and into wasmint, zint
-  // wasmint 2 is for witness calculation
-  // const filePath = chrome.runtime.getURL("/assets/prf/prf.wasm");
-
-  // let wasmint;
-
-  // await fetch(filePath)
-  //   .then(response => response.arrayBuffer())
-  //   .then(arrayBuffer => {
-  //     wasmint = new Uint8Array(arrayBuffer);
-  //   })
-  //   .catch(error => console.error("Error reading binary file:", error));
-
-  // let zint;
-
-  // const filePath2 = chrome.runtime.getURL("/assets/prf/prf.zkey");
-
-  // await fetch(filePath2)
-  //   .then(response => response.arrayBuffer())
-  //   .then(arrayBuffer => {
-  //     zint = new Uint8Array(arrayBuffer);
-  //   })
-  //   .catch(error => console.error("Error reading zkey file:", error));
-
-  // console.log(`Troken is ${tokeen}`);
-
-  // const { proof, publicSignals } = await snarkjs.groth16.fullProve({ "time": 5, "rateKey": randRateKey, "challToken": tokeen }, wasmint, zint);
   const publicSignals = [poseidon.F.toString(poseidon([randRateKey, tokeen]))];
 
   if (type === "ZKEMAIL") {
-    console.log(`In here and file is ${file}`);
     if (file == null) {
       return 1;
     }
@@ -131293,20 +131255,16 @@ async function attestAndIssue(tokeen) {
     const result = await chrome.storage.local.get(["file"]);
     if (result.hasOwnProperty("proof")) {
       await chrome.storage.local.get(["proof"]).then((result) => {
-        console.log(`Value is ${result.proof}`);
         emailProof = result.proof
       });
     } else {
-      console.log(`file is ${file}`);
       emailProof = await prover.generateProof(file);
-      console.log(`Email proof is ${emailProof}`);
       chrome.storage.local.set({ "proof": emailProof }).then(() => console.log("Proof Stored"));
     }
 
     console.log(`Pubs is ${publicSignals[0]} and emailProof is ${emailProof}`);
 
-    response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals });
-    console.log(`Response is ${response}`);
+    response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals, type });
   } else if (type === "EDDSA") {
     // Need to first read eddsaPoseidon zk and wasm files
     const filePathEP = chrome.runtime.getURL("/assets/eddsa/eddsaposeidon.wasm");
@@ -131342,15 +131300,12 @@ async function attestAndIssue(tokeen) {
 
     // Now to run the proof
     const poof = await snarkjs.groth16.fullProve(input, wasmintEP, zintEP);
-    console.log(`Out here and proof is ${poof.proof} and ${poof.publicSignals}`);
     emailProof = poof.proof
     response = await chrome.runtime.sendMessage({ action: "fetchDataFromServer", key, emailProof, publicSignals, type });
   }
 
   response["data"].challToken = tokeen;
   response["data"].ratekey = randRateKey;
-
-  console.log("The token is " + tokeen);
 
   chrome.storage.local.set({ "mTree": JSON.stringify(response["data"]) }).then(() => console.log("old mTree stringyfied Stored"));
   chrome.storage.local.set({ "mTreeI": 0 }).then(() => console.log("mTree i Stored"));
@@ -131363,7 +131318,6 @@ async function attestAndIssue(tokeen) {
   prof.root = BigInt(prof.root);
   prof.key = BigInt(prof.key);
   prof.siblings = prof.siblings.map(x => BigInt(x));
-  console.log(prof);
 
 
   return prof;
@@ -131393,7 +131347,6 @@ async function runFullProve() {
   const myToken = await getInfoFromBackground();
   const cookResp = await chrome.runtime.sendMessage({ action: "GET_COOKIES" });
   const typeResp = await chrome.runtime.sendMessage({ action: "GET_DSA_COOKIES" });
-  console.log(`TypeResp data is ${typeResp.data}`);
   if (typeResp.data === "Y") {
     type = "EDDSA";
   }
@@ -131405,14 +131358,10 @@ async function runFullProve() {
     let offset;
     await chrome.storage.local.get(["mTreeI"]).then(async (result) => {
       offset = result.mTreeI;
-      // console.log("In the i thingy and offset is " + offset);
       chrome.storage.local.set({ "mTreeI": offset + 1 }).then(() => console.log(`mTree i Updated as ${offset + 1}`));
     });
-    console.log(`By down here, offset is ${offset} and ${offset + 1 >= 4}`);
     await chrome.storage.local.get(["mTree"]).then(async (result) => {
-      console.log(`Tree is ${JSON.parse(result.mTree)}`);
       prof = JSON.parse(result.mTree);
-      console.log(`The prof ratekey is ${prof.ratekey} and rand is ${randRateKey} and token is ${prof.challToken}`);
       delete prof.value;
       // prof.ratekey = randRateKey;
       prof.i = offset + 3;
@@ -131449,7 +131398,6 @@ async function runFullProve() {
     .then(response => response.arrayBuffer())
     .then(arrayBuffer => {
       Mwasmint = new Uint8Array(arrayBuffer);
-      // console.log("Was, file as for merkle tree:", Mwasmint);
     })
     .catch(error => console.error("Error reading binary file:", error));
 
@@ -131457,16 +131405,13 @@ async function runFullProve() {
     .then(response => response.arrayBuffer())
     .then(arrayBuffer => {
       Mzkeyint = new Uint8Array(arrayBuffer);
-      // console.log("Zkey file asfor merkle tree:", Mzkeyint);
     })
     .catch(error => console.error("Error reading zkey file:", error));
 
   const { proof: Mproof, publicSignals: Mpub } = await snarkjs.groth16.fullProve(prof, Mwasmint, Mzkeyint);
-  console.log(`MProof is ${Mpub}`);
   const toke = Mpub[1];
 
   const respo = await chrome.runtime.sendMessage({ action: "POST", 'publicSignals': Mpub, 'proof': Mproof, 'token': toke });
-  console.log(`respo is ${JSON.stringify(respo)} and ${prof.challToken}`);
   if (respo["data"]["value"] === "The proof was correct!") {
     console.log("The token was successfully verified");
   } else {

@@ -26,7 +26,7 @@ template Verify(nLevels) {
 	
 	signal token;
 	
-	// Doing the SMT Verifier stuff to confirm existence in merkle tree first
+	// Membership Proof in Merkle Tree
 	component smtVerif = SMTVerifier(nLevels);
 	smtVerif.enabled <== enabled;
 	smtVerif.root <== root;
